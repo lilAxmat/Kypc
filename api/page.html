@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Расходы</title><style>body{font:16px sans-serif;max-width:480px;margin:auto;padding:16px}input,button{font:inherit;width:100%;box-sizing:border-box;margin:4px 0;padding:8px}</style>
+<h2>Учёт расходов</h2><form id="f"><input name="title" placeholder="Название" required><input name="category" placeholder="Категория" required>
+<input name="amount" type="number" step="0.01" min="0.01" placeholder="Сумма" required><input name="currency" value="KZT" maxlength="3"><button>Добавить</button></form>
+<p id="e"></p><ul id="l"></ul><a href="https://www.exchangerate-api.com">Rates By Exchange Rate API</a>
+<script>
+async function load(){const r=await(await fetch('/api/expenses')).json();l.textContent='';for(const x of r){const i=document.createElement('li');i.textContent=`${x.spent_on} ${x.title} (${x.category}): ${x.amount} ${x.currency} = ${x.amount_kzt} ₸`;l.append(i)}}
+f.onsubmit=async ev=>{ev.preventDefault();const d=Object.fromEntries(new FormData(f));d.amount=Number(d.amount);
+const r=await fetch('/api/expenses',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+e.textContent=r.ok?'':(await r.json()).error;if(r.ok){f.reset();load()}};load();
+</script>
