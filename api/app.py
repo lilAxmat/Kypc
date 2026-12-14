@@ -1,12 +1,16 @@
 """REST API."""
-import logging, os
+import hmac, logging, os
 from pathlib import Path
 from flask import Flask, jsonify, request
 from data.repository import ExpenseRepository
 from services.expenses import ExpenseService
 from services.rates import RateClient, RateUnavailable
 
-def create_app(db_path=None, rates=None):
+def create_app(db_path=None, rates=None, auth=None):
+    logging.basicConfig(level=logging.INFO)
+    user, password = auth or (os.getenv("APP_USER", "admin"), os.getenv("APP_PASSWORD"))
+    if not password:
+        raise RuntimeError("Задайте переменную окружения APP_PASSWORD")
     app = Flask(__name__)
     app.json.ensure_ascii = False
     repo = ExpenseRepository(db_path or os.getenv("DB_PATH", "expenses.db"))
@@ -15,6 +19,15 @@ def create_app(db_path=None, rates=None):
     def error(message, code):
         logging.warning("%s %s -> %s: %s", request.method, request.path, code, message)
         return jsonify(error=str(message)), code
+
+    @app.before_request
+    def check_auth():
+        a = request.authorization
+        if not (a and a.type == "basic"
+                and hmac.compare_digest((a.username or "").encode(), user.encode())
+                and hmac.compare_digest((a.password or "").encode(), password.encode())):
+            logging.warning("Отказ в доступе: %s %s", request.method, request.path)
+            return "Требуется вход", 401, {"WWW-Authenticate": 'Basic realm="expenses"'}
 
     app.register_error_handler(ValueError, lambda e: error(e, 400))
     app.register_error_handler(RateUnavailable, lambda e: error(e, 503))
