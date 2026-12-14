@@ -8,6 +8,12 @@
     python -m api.app
 Тесты: `python -m unittest`. Настройки: переменные DB_PATH и PORT. Журнал: app.log.
 
+## Вход и Docker
+Перед запуском задайте APP_PASSWORD (логин admin или APP_USER).
+Windows cmd: `set APP_PASSWORD=ваш_пароль`; PowerShell: `$env:APP_PASSWORD="ваш_пароль"`; Linux/macOS: `export APP_PASSWORD=ваш_пароль`.
+Docker: задайте переменную так же и выполните `docker compose up --build`.
+Все запросы без пароля получают 401 (для curl добавьте `-u admin:ваш_пароль`).
+
 ## Модули
 api (HTTP) → services (логика, курсы) → data (SQLite)
 

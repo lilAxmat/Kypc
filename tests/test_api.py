@@ -19,7 +19,14 @@ class ApiTest(unittest.TestCase):
     def client(self, stub=None):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        return create_app(str(Path(tmp.name) / "t.db"), stub or Stub()).test_client()
+        c = create_app(str(Path(tmp.name) / "t.db"), stub or Stub(), ("u", "p")).test_client()
+        c.environ_base["HTTP_AUTHORIZATION"] = "Basic dTpw"  # u:p
+        return c
+    def test_auth_required(self):
+        c = self.client()
+        for header in ("", "Basic dTp4"):
+            c.environ_base["HTTP_AUTHORIZATION"] = header
+            self.assertEqual(c.get("/api/expenses").status_code, 401)
     def test_create_and_list(self):
         c = self.client()
         r = c.post("/api/expenses", json=GOOD)
