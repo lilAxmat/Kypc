@@ -14,6 +14,9 @@ Windows cmd: `set APP_PASSWORD=ваш_пароль`; PowerShell: `$env:APP_PASSW
 Docker: задайте переменную так же и выполните `docker compose up --build`.
 Все запросы без пароля получают 401 (для curl добавьте `-u admin:ваш_пароль`).
 
+## Ключ для курсов (по желанию)
+Без ключа используется открытый адрес open.er-api.com. Если он не работает (например, ошибка сертификата), получите бесплатный ключ на https://www.exchangerate-api.com и задайте RATES_API_KEY так же, как APP_PASSWORD (`set RATES_API_KEY=ваш_ключ`). Ключ в код и в Git не вставляйте.
+
 ## Модули
 api (HTTP) → services (логика, курсы) → data (SQLite)
 

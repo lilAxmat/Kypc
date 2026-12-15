@@ -1,15 +1,25 @@
 """Клиент внешнего сервиса курсов валют с кешем."""
-import json, logging, time
+import json, logging, os, time
+from urllib.error import HTTPError
 from urllib.request import urlopen
 
 class RateUnavailable(Exception): pass
 
 class RateClient:
-    def __init__(self, ttl=3600):
+    def __init__(self, ttl=3600, key=None):
         self.ttl, self.cache = ttl, {}
+        self.key = key if key is not None else os.getenv("RATES_API_KEY", "")
+    def url(self, code):
+        """С ключом: платный/бесплатный тариф v6, без ключа: открытый доступ."""
+        if self.key:
+            return f"https://v6.exchangerate-api.com/v6/{self.key}/latest/{code}"
+        return f"https://open.er-api.com/v6/latest/{code}"
     def _fetch(self, code):
-        with urlopen(f"https://open.er-api.com/v6/latest/{code}", timeout=5) as r:
-            return json.load(r)
+        try:
+            with urlopen(self.url(code), timeout=5) as r:
+                return json.load(r)
+        except HTTPError as e:  # сервис возвращает описание ошибки в теле
+            return json.load(e)
     def to_kzt(self, code):
         """Сколько тенге стоит одна единица валюты."""
         if code == "KZT":
@@ -19,9 +29,12 @@ class RateClient:
             return hit[0]
         try:
             data = self._fetch(code)
-            if data.get("error-type") == "unsupported-code":
+            err = data.get("error-type")
+            if err == "unsupported-code":
                 raise LookupError(code)
-            rate = float(data["rates"]["KZT"])
+            if err:
+                raise OSError(f"сервис вернул ошибку: {err}")
+            rate = float((data.get("conversion_rates") or data["rates"])["KZT"])
         except LookupError as e:
             if e.args == (code,):
                 raise ValueError(f"неизвестная валюта: {code}") from e
