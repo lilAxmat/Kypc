@@ -4,6 +4,7 @@ services:
     ports: ["127.0.0.1:5000:5000"]
     environment:
       APP_PASSWORD: ${APP_PASSWORD:?задайте APP_PASSWORD}
+      RATES_API_KEY: ${RATES_API_KEY:-}
     volumes: ["db:/data"]
     restart: unless-stopped
 volumes:

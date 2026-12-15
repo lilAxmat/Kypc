@@ -45,6 +45,17 @@ class ApiTest(unittest.TestCase):
     def test_unknown_currency(self):
         c = self.client(Stub({"error-type": "unsupported-code"}))
         self.assertEqual(c.post("/api/expenses", json=GOOD).status_code, 400)
+    def test_keyed_url_and_format(self):
+        keyed = RateClient(key="K123")
+        self.assertEqual(keyed.url("USD"), "https://v6.exchangerate-api.com/v6/K123/latest/USD")
+        self.assertIn("open.er-api.com", RateClient(key="").url("USD"))
+        keyed._fetch = lambda code: {"result": "success", "conversion_rates": {"KZT": 480}}
+        self.assertEqual(keyed.to_kzt("USD"), 480)
+        keyed.cache.clear()
+        keyed._fetch = lambda code: {"result": "error", "error-type": "invalid-key"}
+        with self.assertRaises(Exception) as cm:
+            keyed.to_kzt("USD")
+        self.assertEqual(type(cm.exception).__name__, "RateUnavailable")
     def test_bad_reply(self):
         c = self.client(Stub({"rates": {}}))
         self.assertEqual(c.post("/api/expenses", json=GOOD).status_code, 503)
